@@ -35,9 +35,9 @@ class HumanPlayer {
                 this.cancelPlacement();
                 return;
             }
-            // Unit buy shortcuts (P=peasant, S=spearman, K=knight, B=baron)
+            // Unit buy shortcuts (P=peasant, C=castle)
             if (!this.enabled) return;
-            const unitKeys = { 'p': 'peasant', 's': 'spearman', 'k': 'knight', 'b': 'baron' };
+            const unitKeys = { 'p': 'peasant', 'c': 'castle' };
             const unitType = unitKeys[e.key.toLowerCase()];
             if (unitType) {
                 this.buyUnitByKey(unitType);
@@ -46,8 +46,9 @@ class HumanPlayer {
     }
 
     buyUnitByKey(unitType) {
-        const costs = { peasant: 10, spearman: 20, knight: 30, baron: 40 };
+        const costs = { peasant: 10, castle: 15 };
         const cost = costs[unitType];
+        if (!cost) return;
 
         // Use currently selected region if available
         if (this.currentRegion && this.currentRegion.gold >= cost) {

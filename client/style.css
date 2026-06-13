@@ -642,6 +642,13 @@ ion-content::part(scroll) {
     border-radius: 10px;
 }
 
+.buy-hint {
+    font-size: 11px;
+    color: var(--ion-color-medium);
+    margin: 8px 0 0 0;
+    font-style: italic;
+}
+
 /* Hex info panel */
 .hex-details {
     padding: 10px 14px;

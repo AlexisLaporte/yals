@@ -437,22 +437,13 @@ class GameUI {
                         <span class="unit-name">Peasant</span>
                         <span class="unit-cost">10g</span>
                     </button>
-                    <button class="buy-btn" data-unit="spearman" data-cost="20">
-                        <span class="unit-icon">S</span>
-                        <span class="unit-name">Spearman</span>
-                        <span class="unit-cost">20g</span>
-                    </button>
-                    <button class="buy-btn" data-unit="knight" data-cost="30">
-                        <span class="unit-icon">K</span>
-                        <span class="unit-name">Knight</span>
-                        <span class="unit-cost">30g</span>
-                    </button>
-                    <button class="buy-btn" data-unit="baron" data-cost="40">
-                        <span class="unit-icon">B</span>
-                        <span class="unit-name">Baron</span>
-                        <span class="unit-cost">40g</span>
+                    <button class="buy-btn" data-unit="castle" data-cost="15">
+                        <span class="unit-icon">C</span>
+                        <span class="unit-name">Castle</span>
+                        <span class="unit-cost">15g</span>
                     </button>
                 </div>
+                <p class="buy-hint">Merge: drop peasant on unit to upgrade</p>
             </div>
         `;
 

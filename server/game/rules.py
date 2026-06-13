@@ -219,20 +219,20 @@ class GameRules:
                 target_hex: Hex) -> tuple[bool, str, any]:
         """Check if a unit can be purchased and placed.
 
-        In Slay, you can place units:
-        1. On your own empty territory
-        2. On enemy hex adjacent to your territory (attack by purchase)
+        In Slay, only peasants and castles can be bought directly.
+        Other units are created by merging.
 
         Returns (can_buy, reason, paying_region)
         """
+        # Only peasants and castles can be bought
+        if not UNIT_STATS[unit_type].get("buyable", False):
+            return False, f"Cannot buy {unit_type.value} - merge units instead", None
+
         player = self.get_player(player_id)
         if not player:
             return False, "Player not found", None
 
-        # Can buy on trees (chops the tree on conquest)
-
         # Cannot place on graves in own territory (must clear first)
-        # But CAN attack enemy territory with graves (grave clears on capture)
         if target_hex.terrain.value == "grave" and target_hex.owner == player_id:
             return False, "Clear the grave first", None
 
@@ -244,13 +244,22 @@ class GameRules:
 
         # Case 1: Placing on own territory
         if target_hex.owner == player_id:
-            if target_hex.unit is not None:
-                return False, "Hex already has a unit", None
             region = self.get_region_for_hex(player, target_hex)
             if not region:
                 return False, "Hex not in any region", None
             if region.gold < cost:
                 return False, f"Not enough gold ({region.gold} < {cost})", None
+
+            # If hex has a unit, check if we can merge
+            if target_hex.unit is not None:
+                # Only peasants can be used for merging
+                if unit_type != UnitType.PEASANT:
+                    return False, "Only peasants can merge with existing units", None
+                # Create temp unit to check merge
+                temp_unit = Unit(type=unit_type, owner=player_id)
+                if not temp_unit.can_merge_with(target_hex.unit):
+                    return False, f"Cannot merge with {target_hex.unit.type.value}", None
+
             return True, "OK", region
 
         # Case 2: Attack by purchase - place on enemy hex adjacent to our territory
@@ -318,6 +327,16 @@ class GameRules:
                 if old_player:
                     old_player.update_regions(self.board)
 
+        # Check for merge with existing friendly unit
+        if target_hex.unit and target_hex.owner == player_id:
+            new_unit = Unit(type=unit_type, owner=player_id)
+            merged = Unit.merge(new_unit, target_hex.unit)
+            if merged:
+                target_hex.unit = merged
+                return BuyResult(True, f"Merged into {merged.type.value}", unit=merged)
+            else:
+                return BuyResult(False, "Merge failed")
+
         # Place new unit
         unit = Unit(type=unit_type, owner=player_id, has_moved=True)
         target_hex.unit = unit
@@ -345,13 +364,19 @@ class GameRules:
         return moves
 
     def get_valid_purchases(self, player_id: int) -> list[tuple[UnitType, Hex, int, bool]]:
-        """Get all valid purchases. Returns (unit_type, hex, region_gold, is_attack)."""
+        """Get all valid purchases. Returns (unit_type, hex, region_gold, is_attack).
+
+        Only peasants and castles can be bought directly.
+        """
         purchases = []
         player = self.get_player(player_id)
         if not player:
             return purchases
 
-        for unit_type in UnitType:
+        # Only buyable units (peasant, castle)
+        buyable_types = [ut for ut in UnitType if UNIT_STATS[ut].get("buyable", False)]
+
+        for unit_type in buyable_types:
             cost = UNIT_STATS[unit_type]["cost"]
             strength = UNIT_STATS[unit_type]["strength"]
 
@@ -359,21 +384,29 @@ class GameRules:
             for region in player.regions:
                 if region.gold >= cost:
                     for h in region.hexes:
-                        if h.unit is None and h.terrain.value not in ("sea", "grave"):
-                            purchases.append((unit_type, h, region.gold, False))
+                        if h.terrain.value not in ("sea", "grave"):
+                            # Empty hex - can place
+                            if h.unit is None:
+                                purchases.append((unit_type, h, region.gold, False))
+                            # Hex with unit - can merge (peasant only)
+                            elif unit_type == UnitType.PEASANT:
+                                temp = Unit(type=UnitType.PEASANT, owner=player_id)
+                                if temp.can_merge_with(h.unit):
+                                    purchases.append((unit_type, h, region.gold, False))
 
             # Attack purchases (place on enemy hex adjacent to our territory)
-            for region in player.regions:
-                if region.gold >= cost:
-                    for h in region.hexes:
-                        for neighbor in self.board.neighbors(h):
-                            if (neighbor.owner is not None and
-                                neighbor.owner != player_id and
-                                neighbor.terrain.value != "sea"):
-                                # Check defense strength (includes adjacent defenders)
-                                defense = self.get_defense_strength(neighbor)
-                                if strength > defense:
-                                    purchases.append((unit_type, neighbor, region.gold, True))
+            # Note: castles can't attack (strength 2 but immobile)
+            if unit_type != UnitType.CASTLE:
+                for region in player.regions:
+                    if region.gold >= cost:
+                        for h in region.hexes:
+                            for neighbor in self.board.neighbors(h):
+                                if (neighbor.owner is not None and
+                                    neighbor.owner != player_id and
+                                    neighbor.terrain.value != "sea"):
+                                    defense = self.get_defense_strength(neighbor)
+                                    if strength > defense:
+                                        purchases.append((unit_type, neighbor, region.gold, True))
 
         # Remove duplicates
         seen = set()

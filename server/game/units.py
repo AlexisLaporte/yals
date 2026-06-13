@@ -12,20 +12,18 @@ class UnitType(Enum):
 
 
 UNIT_STATS = {
-    UnitType.PEASANT: {"strength": 1, "cost": 10, "upkeep": 2},
-    UnitType.SPEARMAN: {"strength": 2, "cost": 20, "upkeep": 6},
-    UnitType.KNIGHT: {"strength": 3, "cost": 30, "upkeep": 18},
-    UnitType.BARON: {"strength": 4, "cost": 40, "upkeep": 54},  # Was 36, correct is 54
-    UnitType.CASTLE: {"strength": 2, "cost": 15, "upkeep": 0},  # Defends adjacent hexes
+    UnitType.PEASANT: {"strength": 1, "cost": 10, "upkeep": 2, "buyable": True},
+    UnitType.SPEARMAN: {"strength": 2, "cost": None, "upkeep": 6, "buyable": False},
+    UnitType.KNIGHT: {"strength": 3, "cost": None, "upkeep": 18, "buyable": False},
+    UnitType.BARON: {"strength": 4, "cost": None, "upkeep": 54, "buyable": False},
+    UnitType.CASTLE: {"strength": 2, "cost": 15, "upkeep": 0, "buyable": True},
 }
 
-# Upgrade path: two units of same type merge into next level
-UPGRADE_PATH = {
-    UnitType.PEASANT: UnitType.SPEARMAN,
-    UnitType.SPEARMAN: UnitType.KNIGHT,
-    UnitType.KNIGHT: UnitType.BARON,
-    UnitType.BARON: None,  # Cannot upgrade further
-    UnitType.CASTLE: None,  # Castles don't merge
+# Merge by combined strength: 1+1=2 (spearman), 1+2=3 (knight), 2+2=4 or 1+3=4 (baron)
+STRENGTH_TO_UNIT = {
+    2: UnitType.SPEARMAN,
+    3: UnitType.KNIGHT,
+    4: UnitType.BARON,
 }
 
 
@@ -57,18 +55,21 @@ class Unit:
         return self.strength > other.strength
 
     def can_merge_with(self, other: Unit) -> bool:
-        """Returns True if units can merge (same type, same owner, upgradeable)."""
-        return (self.type == other.type and
-                self.owner == other.owner and
-                self.is_mobile and  # Castles can't merge
-                UPGRADE_PATH[self.type] is not None)
+        """Returns True if units can merge (combined strength gives valid unit)."""
+        if self.owner != other.owner:
+            return False
+        if not self.is_mobile or not other.is_mobile:
+            return False  # Castles can't merge
+        combined = self.strength + other.strength
+        return combined in STRENGTH_TO_UNIT
 
     @classmethod
     def merge(cls, u1: Unit, u2: Unit) -> Unit | None:
-        """Merge two units into upgraded unit."""
+        """Merge two units based on combined strength."""
         if not u1.can_merge_with(u2):
             return None
-        new_type = UPGRADE_PATH[u1.type]
+        combined = u1.strength + u2.strength
+        new_type = STRENGTH_TO_UNIT.get(combined)
         if new_type is None:
             return None
         return Unit(type=new_type, owner=u1.owner, has_moved=True)

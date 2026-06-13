@@ -58,38 +58,11 @@ class GameState:
         - maintenance_deaths: territories that died from insufficient gold
         - isolated_deaths: units that died from being in isolated territories
         """
-        # SLAY CASTLE RULES - Check ALL players at start of each turn
-        castle_deaths = []
-        maintenance_deaths = []
+        # Check for isolated units (single hex territories without capital)
         isolated_deaths = []
 
         for p in self.players:
             if not p.eliminated:
-                # 1. Check castle requirement (territories without castle die)
-                castle_check = p.check_castle_requirement()
-                if castle_check:
-                    for death in castle_check:
-                        castle_deaths.append({
-                            "player": p.id,
-                            "region_size": death["region_size"],
-                            "hexes": death["hexes"],
-                            "reason": "no_castle"
-                        })
-
-                # 2. Check territory maintenance (territories that can't afford it die)
-                maintenance_check = p.check_territory_maintenance()
-                if maintenance_check:
-                    for death in maintenance_check:
-                        maintenance_deaths.append({
-                            "player": p.id,
-                            "region_size": death["region_size"],
-                            "hexes": death["hexes"],
-                            "reason": "insufficient_gold",
-                            "needed": death["needed"],
-                            "had": death["had"]
-                        })
-
-                # 3. Kill isolated units (single hex territories without capital)
                 deaths = p.kill_isolated_units()
                 for h, unit_type in deaths:
                     isolated_deaths.append({
@@ -107,8 +80,6 @@ class GameState:
         self.actions_this_turn = []
 
         return {
-            "castle_deaths": castle_deaths,
-            "maintenance_deaths": maintenance_deaths,
             "isolated_deaths": isolated_deaths
         }
 
