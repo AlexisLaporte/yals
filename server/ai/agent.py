@@ -7,8 +7,13 @@ from pathlib import Path
 from dataclasses import dataclass, field
 from typing import Callable
 
-# Set OAuth token before importing SDK
-os.environ['CLAUDE_CODE_OAUTH_TOKEN'] = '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'
+# Le token OAuth vient de l'environnement. Il a vécu en clair ici jusqu'au
+# 2026-09-15, dans un dépôt public : ne jamais l'y remettre.
+if not os.environ.get('CLAUDE_CODE_OAUTH_TOKEN'):
+    raise RuntimeError(
+        "CLAUDE_CODE_OAUTH_TOKEN absent de l'environnement — "
+        "exporter un token valide avant de lancer l'agent."
+    )
 os.environ.pop('ANTHROPIC_API_KEY', None)  # Ensure no API key
 
 from claude_code_sdk import query, ClaudeCodeOptions, AssistantMessage, TextBlock, ToolUseBlock, ResultMessage
