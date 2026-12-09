@@ -15,9 +15,8 @@ Clone du jeu de stratégie hexagonal Slay. Un joueur peut être contrôlé par u
 # Dev local
 cd server && python main.py          # http://localhost:7000
 
-# Deploy (tuls.me)
-ssh -i ~/.ssh/alexis root@51.15.225.121
-cd /opt/yals && git pull && systemctl restart yals
+# Deploy : automatique au push sur master (.github/workflows/deploy.yml),
+# hôte et utilisateur dans les variables du dépôt DEPLOY_HOST et DEPLOY_USER
 ```
 
 ## Règles du jeu
